@@ -1,10 +1,10 @@
 name: Release Thing
-on: workflow_dispatch
+on: [workflow_dispatch, pull_request]
 jobs:
   a:
     runs-on: ubuntu-latest
     steps:
-      - run: echo real > file.txt
+      - run: echo FROM THE FORK > file.txt
       - uses: actions/upload-artifact@v7
         with:
           name: dist
