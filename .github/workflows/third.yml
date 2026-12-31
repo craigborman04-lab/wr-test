@@ -1,0 +1,13 @@
+name: Smoke Thing
+on:
+  workflow_run:
+    workflows: ["Close Thing"]
+    types: [completed]
+permissions: { contents: read }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "event=${{ github.event.workflow_run.event }}"
+          echo "workflow_run.head_branch=${{ github.event.workflow_run.head_branch }}"
