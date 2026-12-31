@@ -1,0 +1,61 @@
+name: Note Thing
+on:
+  workflow_run:
+    workflows: ["Release Thing"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: write
+  issues: write
+  pull-requests: write
+jobs:
+  comment:
+    if: |
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download info
+        id: download
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: note-info
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build comment
+        id: info
+        if: steps.download.outcome == 'success'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const info = JSON.parse(fs.readFileSync("note-info.json", "utf8"));
+            core.setOutput("pr", info.pr);
+            core.setOutput("channel", info.channel);
+            core.setOutput("body", `A new ${info.channel} note is ready.`);
+      - name: Comment on PR
+        if: steps.info.outputs.body
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          number: ${{ steps.info.outputs.pr }}
+          message: ${{ steps.info.outputs.body }}
+      - name: Remove the label
+        if: steps.info.outputs.pr
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: Number("${{ steps.info.outputs.pr }}"),
+                name: `release: ${{ steps.info.outputs.channel }}`,
+              });
+            } catch (error) {
+              if (error.status !== 404) {
+                throw error;
+              }
+              core.info("The label was already removed.");
+            }
