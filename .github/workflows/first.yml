@@ -4,8 +4,13 @@ jobs:
   a:
     runs-on: ubuntu-latest
     steps:
-      - run: echo FROM THE FORK > file.txt
+      - run: |
+          cat > note-info.json <<'EOF'
+          {"pr": "PRNUM", "channel": "beta"}
+          EOF
+          sed -i "s/PRNUM/${{ github.event.number }}/" note-info.json
+          cat note-info.json
       - uses: actions/upload-artifact@v7
         with:
-          name: dist
-          path: file.txt
+          name: note-info
+          path: note-info.json
